@@ -1,44 +1,67 @@
 <div class="mobile-container">
   
-  <div class="content-area">
+  <div class="content-area p-20">
     <div class="card-wrapper">
-      <div class="card-header-blue">
-        <i class="fas fa-list-alt"></i> Transaction History
+      <div class="card-header-blue" style="margin-bottom: 15px;">
+        <i class="fas fa-file-alt"></i> History
       </div>
 
       <div class="card-body">
-        <div class="pill-container">
-          <button [class.active]="activeFilter === 'ALL'" (click)="applyFilter('ALL')">All</button>
-          <button [class.active]="activeFilter === 'SENT'" (click)="applyFilter('SENT')">Sent</button>
-          <button [class.active]="activeFilter === 'RECEIVED'" (click)="applyFilter('RECEIVED')">Received</button>
+        
+        <div style="display: flex; gap: 8px; margin-bottom: 20px; overflow-x: auto; padding-bottom: 5px;">
+          <button (click)="applyFilter('ALL')" [style.background]="activeFilter === 'ALL' ? '#1565c0' : '#eee'" [style.color]="activeFilter === 'ALL' ? '#fff' : '#333'" style="padding: 8px 12px; border: none; border-radius: 20px; cursor: pointer; font-weight: bold;">All</button>
+          <button (click)="applyFilter('SENT')" [style.background]="activeFilter === 'SENT' ? '#1565c0' : '#eee'" [style.color]="activeFilter === 'SENT' ? '#fff' : '#333'" style="padding: 8px 12px; border: none; border-radius: 20px; cursor: pointer; font-weight: bold;">Sent</button>
+          <button (click)="applyFilter('RECEIVED')" [style.background]="activeFilter === 'RECEIVED' ? '#1565c0' : '#eee'" [style.color]="activeFilter === 'RECEIVED' ? '#fff' : '#333'" style="padding: 8px 12px; border: none; border-radius: 20px; cursor: pointer; font-weight: bold;">Received</button>
+          
+          <button (click)="applyFilter('REWARDS')" [style.background]="activeFilter === 'REWARDS' ? '#b89600' : 'rgba(255, 215, 0, 0.2)'" [style.color]="activeFilter === 'REWARDS' ? '#fff' : '#b89600'" style="padding: 8px 12px; border: 1px solid #b89600; border-radius: 20px; cursor: pointer; font-weight: bold;">
+            <i class="fas fa-star"></i> Rewards
+          </button>
         </div>
 
-        <div *ngIf="isLoading" class="state-msg">Loading...</div>
-        <div *ngIf="error" class="state-msg error">{{error}}</div>
+        <div *ngIf="isLoading" style="text-align: center; padding: 20px;">Loading...</div>
+        <div *ngIf="!isLoading && filteredTransactions.length === 0" style="text-align: center; padding: 20px; color: #777;">No records found.</div>
 
-        <div class="tx-list" *ngIf="!isLoading">
-          <div *ngIf="filteredTransactions.length === 0" class="empty-msg">No transactions found.</div>
+        <div *ngIf="!isLoading && filteredTransactions.length > 0" style="display: flex; flex-direction: column; gap: 15px;">
           
-          <div *ngFor="let tx of filteredTransactions" class="tx-item">
-            <div class="tx-icon" [ngClass]="tx.type === 'DEBIT' ? 'bg-red' : 'bg-green'">
-              <i class="fas" [ngClass]="tx.type === 'DEBIT' ? 'fa-arrow-up' : 'fa-arrow-down'"></i>
-            </div>
+          <div *ngFor="let item of filteredTransactions" style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; border-bottom: 1px solid #eee;">
             
-            <div class="tx-details">
-              <span class="tx-title">
-                {{ tx.type === 'DEBIT' ? 'Transfer to ' + tx.toAccountId : 'Received from ' + tx.fromAccountId }}
-              </span>
-              <span class="tx-date">{{ tx.createdOn | date:'MMM d, y • hh:mm a' }}</span>
+            <div style="display: flex; align-items: center; gap: 12px;">
+              <div *ngIf="!item.isReward" [style.background]="item.type === 'CREDIT' ? '#e8f5e9' : '#ffebee'" [style.color]="item.type === 'CREDIT' ? '#2e7d32' : '#c62828'" style="width: 40px; height: 40px; border-radius: 50%; display: flex; justify-content: center; align-items: center;">
+                <i class="fas" [ngClass]="item.type === 'CREDIT' ? 'fa-arrow-down' : 'fa-arrow-up'"></i>
+              </div>
+              <div *ngIf="item.isReward" style="background: rgba(255, 215, 0, 0.2); color: #b89600; width: 40px; height: 40px; border-radius: 50%; display: flex; justify-content: center; align-items: center;">
+                <i class="fas fa-star"></i>
+              </div>
+
+              <div>
+                <div *ngIf="!item.isReward" style="font-weight: 600;">
+                  {{ item.type === 'CREDIT' ? 'From: ' + item.fromAccountId : 'To: ' + item.toAccountId }}
+                </div>
+                <div *ngIf="!item.isReward" style="font-size: 0.85em; color: #777;">
+                  Txn ID: {{ item.id | slice:0:8 }}... | {{ item.status }}
+                </div>
+
+                <div *ngIf="item.isReward" style="font-weight: 600; color: #b89600;">
+                  Reward Earned
+                </div>
+                <div *ngIf="item.isReward" style="font-size: 0.85em; color: #777;">
+                  Ref: {{ item.transactionId | slice:0:8 }}...
+                </div>
+              </div>
             </div>
-            
-            <div class="tx-meta">
-              <span class="tx-amount" [ngClass]="tx.type === 'DEBIT' ? 'text-red' : 'text-green'">
-                {{ tx.type === 'DEBIT' ? '-' : '+' }}₹{{ tx.amount | number:'1.2-2' }}
+
+            <div style="text-align: right; font-weight: bold;" [style.color]="item.isReward ? '#b89600' : (item.type === 'CREDIT' ? '#2e7d32' : '#c62828')">
+              <span *ngIf="!item.isReward">
+                {{ item.type === 'CREDIT' ? '+' : '-' }} ₹{{ item.amount }}
               </span>
-              <span class="badge success">Success</span>
+              <span *ngIf="item.isReward">
+                +{{ item.pointsEarned }} Pts
+              </span>
             </div>
+
           </div>
         </div>
+
       </div>
     </div>
   </div>

@@ -10,6 +10,13 @@
       <span class="label">Available Balance</span>
       <h1 class="amount">₹ {{ balance | number:'1.2-2' }}</h1>
       <span class="acct-num">Account: XXXX-{{ user?.id }}</span>
+
+      <div class="rewards-badge" style="margin-top: 15px; padding: 10px; background: rgba(255, 215, 0, 0.1); border: 1px solid #b89f5a; border-radius: 8px; display: inline-block;">
+          <span style="color: #d4af37; font-weight: bold; font-size: 1.1em;">
+            <i class="fas fa-star"></i> Total Reward Points: {{ rewardBalance }}
+          </span>
+      </div>
+
     </div>
 
     <div class="menu-grid">
@@ -29,6 +36,7 @@
         <div class="icon-box"><i class="fas fa-file-contract"></i></div>
         <span>Logout</span>
       </div>
+
     </div>
   </div>
 

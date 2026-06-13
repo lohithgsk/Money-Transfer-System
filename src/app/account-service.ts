@@ -20,4 +20,10 @@ export class AccountService {
   getTransactions(id: number): Observable<any[]> {
     return this.http.get<any[]>(`/api/v1/accounts/${id}/transactions`);
   }
+  getRewardBalance(accountId: number): Observable<number> {
+      return this.http.get<number>(`/api/v1/accounts/${accountId}/rewards`);
+  }
+  getRewardHistory(accountId: number): Observable<any[]> {
+    return this.http.get<any[]>(`/api/v1/accounts/${accountId}/rewards/history`);
+  }
 }

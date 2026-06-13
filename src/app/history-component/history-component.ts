@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core'; // Import ChangeDetectorRef
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core'; 
 import { AuthService } from '../auth-service';
 import { AccountService } from '../account-service';
 
@@ -8,14 +8,14 @@ import { AccountService } from '../account-service';
   standalone: false,
   styleUrls: ['./history-component.css']
 })
-
 export class HistoryComponent implements OnInit {
   transactions: any[] = [];
-  filteredTransactions: any[] = []; // List to display in UI
+  rewardLogs: any[] = []; // Track reward history separately
+  filteredTransactions: any[] = []; 
   currentUser: any;
   isLoading = false;
   error: string | null = null;
-  activeFilter: 'ALL' | 'SENT' | 'RECEIVED' = 'ALL';
+  activeFilter: 'ALL' | 'SENT' | 'RECEIVED' | 'REWARDS' = 'ALL'; // Added REWARDS
 
   constructor(
     private authService: AuthService,
@@ -24,8 +24,12 @@ export class HistoryComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    this.currentUser = this.authService.getCurrentUser() || 
-                       { id: localStorage.getItem('activeAccountId') };
+    let fallbackId = null;
+    if (typeof window !== 'undefined' && typeof window.localStorage !== 'undefined') {
+      fallbackId = localStorage.getItem('activeAccountId');
+    }
+
+    this.currentUser = this.authService.getCurrentUser() || (fallbackId ? { id: fallbackId } : null);
 
     if (this.currentUser?.id) {
       this.loadHistory();
@@ -36,15 +40,17 @@ export class HistoryComponent implements OnInit {
 
   loadHistory() {
     this.isLoading = true;
+    
+    // 1. Fetch Standard Transactions
     this.accountService.getTransactions(this.currentUser.id).subscribe({
       next: (data) => {
         if (data && Array.isArray(data)) {
           this.transactions = data.map(tx => ({
             ...tx,
-            // Logic: If I sent it, it's a DEBIT/SENT
-            type: (tx.fromAccountId === this.currentUser.id) ? 'DEBIT' : 'CREDIT'
+            type: (tx.fromAccountId === this.currentUser.id) ? 'DEBIT' : 'CREDIT',
+            isReward: false // Explicit flag
           }));
-          this.applyFilter('ALL'); // Default view
+          this.applyFilter('ALL'); 
         }
         this.isLoading = false;
         this.cdRef.detectChanges();
@@ -55,16 +61,32 @@ export class HistoryComponent implements OnInit {
         this.cdRef.detectChanges();
       }
     });
+
+    // 2. Fetch Reward History
+    this.accountService.getRewardHistory(this.currentUser.id).subscribe({
+      next: (data) => {
+        if (data && Array.isArray(data)) {
+          this.rewardLogs = data.map(reward => ({
+            ...reward,
+            type: 'REWARD',
+            isReward: true // Tag it as a reward log so HTML knows how to render it
+          }));
+        }
+      },
+      error: (err) => console.error('Failed to load reward history', err)
+    });
   }
 
-  applyFilter(type: 'ALL' | 'SENT' | 'RECEIVED') {
+  applyFilter(type: 'ALL' | 'SENT' | 'RECEIVED' | 'REWARDS') {
     this.activeFilter = type;
     if (type === 'ALL') {
       this.filteredTransactions = this.transactions;
     } else if (type === 'SENT') {
       this.filteredTransactions = this.transactions.filter(tx => tx.type === 'DEBIT');
-    } else {
+    } else if (type === 'RECEIVED') {
       this.filteredTransactions = this.transactions.filter(tx => tx.type === 'CREDIT');
+    } else if (type === 'REWARDS') {
+      this.filteredTransactions = this.rewardLogs; // Switch the list entirely to rewards
     }
   }
 }
