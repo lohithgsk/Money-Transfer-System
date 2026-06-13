@@ -13,7 +13,7 @@ public class MoneyTransferSystemFidelityApplication
         SpringApplication.run(MoneyTransferSystemFidelityApplication.class, args);
         
         System.out.println("==============================================");
-        System.out.println("Money Tranfer System is running!");
+        System.out.println("Money Transfer System is running!");
         System.out.println("API Base URL: http://localhost:8081/api/v1");
         System.out.println("Health Check: http://localhost:8081/api/v1/transfers/health");
         System.out.println("==============================================");

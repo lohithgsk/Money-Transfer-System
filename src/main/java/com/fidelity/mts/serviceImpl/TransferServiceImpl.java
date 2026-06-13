@@ -8,6 +8,7 @@ import com.fidelity.mts.enums.TransactionStatus;
 import com.fidelity.mts.exception.*;
 import com.fidelity.mts.repository.AccountRepository;
 import com.fidelity.mts.repository.TransactionLogRepository;
+import com.fidelity.mts.service.RewardService; // <-- ADD IMPORT
 import com.fidelity.mts.service.TransferService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -25,12 +26,15 @@ public class TransferServiceImpl implements TransferService {
 
     private final AccountRepository accountRepository;
     private final TransactionLogRepository transactionLogRepository;
+    private final RewardService rewardService; // <-- DECLARE VARIABLE
 
     @Autowired
     public TransferServiceImpl(AccountRepository accountRepository,
-                               TransactionLogRepository transactionLogRepository) {
+                               TransactionLogRepository transactionLogRepository,
+                               RewardService rewardService) { // <-- INJECT IN CONSTRUCTOR
         this.accountRepository = accountRepository;
         this.transactionLogRepository = transactionLogRepository;
+        this.rewardService = rewardService;
     }
 
     @Override
@@ -77,6 +81,9 @@ public class TransferServiceImpl implements TransferService {
             );
             transactionLogRepository.save(transactionLog);
 
+            // Trigger Reward Service
+            int rewardPoints = rewardService.calculateAndGrantReward(transactionLog);
+
             log.info("Transfer completed successfully. Transaction ID: {}", transactionId);
 
             TransferResponse response = new TransferResponse();
@@ -86,6 +93,7 @@ public class TransferServiceImpl implements TransferService {
             response.setDebitedFrom(request.getFromAccountId());
             response.setCreditedTo(request.getToAccountId());
             response.setAmount(request.getAmount());
+            response.setRewardPoints(rewardPoints); // Attach rewards to response
 
             return response;
 
